@@ -1,0 +1,67 @@
+services:
+  laravel-app-local:
+    build:
+      context: .
+      dockerfile: Dockerfile.local
+    container_name: laravel-app-local
+    volumes:
+      - .:/var/www
+      - ./docker/logs/local:/var/log
+    ports:
+      - "9090:80"
+    environment:
+      - APP_ENV=local
+      - APP_DEBUG=true
+    env_file:
+      - .env
+    depends_on:
+      - laravel-postgres-local
+      - laravel-redis-local
+    networks:
+      - laravel-network-local
+
+  node:
+    build:
+      context: .
+      dockerfile: Dockerfile.node
+    container_name: laravel-node-local
+    volumes:
+      - .:/app
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    networks:
+      - laravel-network-local
+
+  laravel-postgres-local:
+    image: postgres:16-alpine
+    container_name: laravel-postgres-local
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-laravel}
+      POSTGRES_USER: ${DB_USERNAME:-laravel}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+    volumes:
+      - postgres-data-local:/var/lib/postgresql/data
+      - ./docker/logs/postgres:/var/log/postgresql
+    ports:
+      - "5488:5432"
+    networks:
+      - laravel-network-local
+
+  laravel-redis-local:
+    image: redis:7-alpine
+    container_name: laravel-redis-local
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data-local:/data
+    networks:
+      - laravel-network-local
+
+volumes:
+  postgres-data-local:
+  redis-data-local:
+
+networks:
+  laravel-network-local:
+    driver: bridge
